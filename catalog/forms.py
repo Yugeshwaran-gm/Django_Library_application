@@ -32,6 +32,7 @@ class BookForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["slug"].required = False
         self.fields["slug"].help_text = "Leave blank to generate automatically from the title."
+        self.fields["price"].label = "Price (INR)"
         self.fields["price"].widget.attrs.update({"step": "0.01", "min": "0"})
         self.fields["stock"].widget.attrs.update({"min": "0"})
 

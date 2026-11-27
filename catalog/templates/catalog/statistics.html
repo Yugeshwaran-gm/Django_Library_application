@@ -23,9 +23,9 @@
       <p class="stat-value">{{ total_tags }}</p>
     </div>
     <div class="stat-card">
-      <p class="stat-label">Average Price</p>
+      <p class="stat-label">Average Price (INR)</p>
       <p class="stat-value">
-        {% if overall_avg_price is not None %}${{ overall_avg_price|floatformat:2 }}{% else %}—{% endif %}
+        {% if overall_avg_price is not None %}&#8377;{{ overall_avg_price|floatformat:2 }}{% else %}—{% endif %}
       </p>
     </div>
   </div>
@@ -75,7 +75,7 @@
               </td>
               <td class="text-right">{{ author.book_count }}</td>
               <td class="text-right">
-                {% if author.avg_price is not None %}${{ author.avg_price|floatformat:2 }}{% else %}—{% endif %}
+                {% if author.avg_price is not None %}&#8377;{{ author.avg_price|floatformat:2 }}{% else %}—{% endif %}
               </td>
             </tr>
           {% empty %}

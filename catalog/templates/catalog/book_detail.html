@@ -44,8 +44,8 @@
     <aside class="panel">
       <dl class="meta-list">
         <div class="meta-item">
-          <dt>Price</dt>
-          <dd>${{ book.price }}</dd>
+          <dt>Price (INR)</dt>
+          <dd>&#8377;{{ book.price }}</dd>
         </div>
         <div class="meta-item">
           <dt>Availability</dt>
@@ -82,7 +82,7 @@
               <p class="book-author">{{ related.published_at|default:"" }}</p>
             </div>
             <div class="book-meta-row">
-              <span class="price-tag">${{ related.price }}</span>
+              <span class="price-tag">&#8377;{{ related.price }}</span>
               <span class="stock-badge">{{ related.stock }} in stock</span>
             </div>
           </article>

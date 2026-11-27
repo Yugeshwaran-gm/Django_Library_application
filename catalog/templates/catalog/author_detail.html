@@ -40,7 +40,7 @@
               </div>
             {% endif %}
             <div class="book-meta-row">
-              <span class="price-tag">${{ book.price }}</span>
+              <span class="price-tag">&#8377;{{ book.price }}</span>
               {% if book.stock > 0 %}
                 <span class="stock-badge">{{ book.stock }} in stock</span>
               {% else %}
