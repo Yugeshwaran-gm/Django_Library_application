@@ -226,3 +226,35 @@ class StaffBookFormAndViewTests(TestCase):
         self.assertEqual(invalid_post.status_code, 200)
         self.assertContains(invalid_post, "Published books must have a price above zero.")
         self.assertContains(invalid_post, "Preserved Title Input")
+
+        # Staff user can create a valid book with auto-generated slug and edit it
+        valid_post = self.client.post(
+            create_url,
+            data={
+                "title": "New Library Handbook",
+                "slug": "",
+                "author": self.author.pk,
+                "price": "450.00",
+                "status": Book.Status.PUBLISHED,
+                "stock": 4,
+            },
+        )
+        self.assertEqual(valid_post.status_code, 302)
+        created = Book.objects.get(slug="new-library-handbook")
+        self.assertEqual(created.price, Decimal("450.00"))
+
+        edit_response = self.client.post(
+            reverse("catalog:book_edit", kwargs={"slug": created.slug}),
+            data={
+                "title": "New Library Handbook Revised",
+                "slug": created.slug,
+                "author": self.author.pk,
+                "price": "499.00",
+                "status": Book.Status.PUBLISHED,
+                "stock": 6,
+            },
+        )
+        self.assertEqual(edit_response.status_code, 302)
+        created.refresh_from_db()
+        self.assertEqual(created.title, "New Library Handbook Revised")
+        self.assertEqual(created.stock, 6)
