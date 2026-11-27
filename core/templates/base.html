@@ -1,0 +1,72 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Library Catalogue{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'core/styles.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="{% url 'catalog:book_list' %}" class="brand">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span>Quietleaf Library</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="{% url 'catalog:book_list' %}"
+           class="nav-link {% if request.resolver_match.url_name == 'book_list' %}is-active{% endif %}">
+          Catalogue
+        </a>
+        <a href="{% url 'catalog:statistics' %}"
+           class="nav-link {% if request.resolver_match.url_name == 'statistics' %}is-active{% endif %}">
+          Statistics
+        </a>
+        {% if user.is_authenticated and user.is_staff %}
+          <a href="{% url 'catalog:book_create' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'book_create' %}is-active{% endif %}">
+            Add Book
+          </a>
+          <a href="{% url 'admin:index' %}" class="nav-link">Admin</a>
+        {% endif %}
+        {% if user.is_authenticated %}
+          <span class="nav-user">{{ user.username }}</span>
+          <form method="post" action="{% url 'logout' %}" class="logout-form">
+            {% csrf_token %}
+            <button type="submit" class="nav-link btn-link">Sign out</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'login' %}is-active{% endif %}">
+            Staff Sign in
+          </a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="site-main">
+    <div class="container">
+      {% if messages %}
+        <ul class="messages" aria-live="polite">
+          {% for message in messages %}
+            <li class="message {{ message.tags }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Quietleaf Library Catalogue &middot; Server-rendered Django</span>
+      <span><a href="{% url 'core:health_check' %}">System Health</a></span>
+    </div>
+  </footer>
+</body>
+</html>
+

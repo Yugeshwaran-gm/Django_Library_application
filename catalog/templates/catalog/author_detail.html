@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{{ author.name }} · Quietleaf Library{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{% url 'catalog:book_list' %}">Catalogue</a>
+    <span aria-hidden="true">/</span>
+    <span>{{ author.name }}</span>
+  </nav>
+
+  <div class="page-header">
+    <p class="page-eyebrow">Author Profile</p>
+    <h1 class="page-title">{{ author.name }}</h1>
+    {% if author.bio %}
+      <p class="page-subtitle">{{ author.bio }}</p>
+    {% endif %}
+  </div>
+
+  {% if books %}
+    <div class="book-grid">
+      {% for book in books %}
+        <article class="book-card">
+          <div>
+            <h2 class="book-title">
+              <a href="{% url 'catalog:book_detail' slug=book.slug %}">{{ book.title }}</a>
+            </h2>
+            <p class="book-author">{{ book.published_at|default:"Published" }}</p>
+            {% if book.description %}
+              <p class="book-excerpt">{{ book.description }}</p>
+            {% endif %}
+          </div>
+
+          <div>
+            {% if book.tags.all %}
+              <div class="tag-list" style="margin-bottom: 0.85rem;">
+                {% for tag in book.tags.all %}
+                  <a href="{% url 'catalog:book_list' %}?tag={{ tag.slug|urlencode }}" class="tag-chip">{{ tag.name }}</a>
+                {% endfor %}
+              </div>
+            {% endif %}
+            <div class="book-meta-row">
+              <span class="price-tag">${{ book.price }}</span>
+              {% if book.stock > 0 %}
+                <span class="stock-badge">{{ book.stock }} in stock</span>
+              {% else %}
+                <span class="stock-badge is-out">Out of stock</span>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p style="margin: 0;">No published books are currently listed for this author.</p>
+    </div>
+  {% endif %}
+{% endblock %}
+

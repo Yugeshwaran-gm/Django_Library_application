@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} · Quietleaf Library{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{% url 'catalog:book_list' %}">Catalogue</a>
+    <span aria-hidden="true">/</span>
+    <a href="{% url 'catalog:author_detail' slug=book.author.slug %}">{{ book.author.name }}</a>
+    <span aria-hidden="true">/</span>
+    <span>{{ book.title }}</span>
+  </nav>
+
+  <div class="detail-layout">
+    <article class="panel">
+      <p class="page-eyebrow">Book Record</p>
+      <h1 class="page-title">{{ book.title }}</h1>
+      <p class="page-subtitle" style="margin-bottom: 1.25rem;">
+        Written by <a href="{% url 'catalog:author_detail' slug=book.author.slug %}" style="text-decoration: underline;">{{ book.author.name }}</a>
+      </p>
+
+      {% if book.tags.all %}
+        <div class="tag-list" style="margin-bottom: 1.35rem;">
+          {% for tag in book.tags.all %}
+            <a href="{% url 'catalog:book_list' %}?tag={{ tag.slug|urlencode }}" class="pill">{{ tag.name }}</a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if book.description %}
+        <p style="margin: 0 0 1.5rem; color: var(--text-secondary);">{{ book.description }}</p>
+      {% else %}
+        <p style="margin: 0 0 1.5rem; color: var(--text-muted);">No synopsis provided for this edition.</p>
+      {% endif %}
+
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="{% url 'catalog:book_list' %}" class="btn btn-secondary">Back to Catalogue</a>
+        {% if user.is_authenticated and user.is_staff %}
+          <a href="{% url 'catalog:book_edit' slug=book.slug %}" class="btn btn-primary">Edit Book</a>
+        {% endif %}
+      </div>
+    </article>
+
+    <aside class="panel">
+      <dl class="meta-list">
+        <div class="meta-item">
+          <dt>Price</dt>
+          <dd>${{ book.price }}</dd>
+        </div>
+        <div class="meta-item">
+          <dt>Availability</dt>
+          <dd>
+            {% if book.stock > 0 %}
+              <span class="stock-badge">{{ book.stock }} copies available</span>
+            {% else %}
+              <span class="stock-badge is-out">Currently out of stock</span>
+            {% endif %}
+          </dd>
+        </div>
+        <div class="meta-item">
+          <dt>Published Date</dt>
+          <dd>{{ book.published_at|default:"Not specified" }}</dd>
+        </div>
+        <div class="meta-item">
+          <dt>Author</dt>
+          <dd><a href="{% url 'catalog:author_detail' slug=book.author.slug %}" style="text-decoration: underline;">{{ book.author.name }}</a></dd>
+        </div>
+      </dl>
+    </aside>
+  </div>
+
+  {% if related_books %}
+    <section style="margin-top: 2.25rem;">
+      <h2 style="font-family: Georgia, serif; font-size: 1.25rem; margin-bottom: 1rem;">More by {{ book.author.name }}</h2>
+      <div class="book-grid">
+        {% for related in related_books %}
+          <article class="book-card">
+            <div>
+              <h3 class="book-title">
+                <a href="{% url 'catalog:book_detail' slug=related.slug %}">{{ related.title }}</a>
+              </h3>
+              <p class="book-author">{{ related.published_at|default:"" }}</p>
+            </div>
+            <div class="book-meta-row">
+              <span class="price-tag">${{ related.price }}</span>
+              <span class="stock-badge">{{ related.stock }} in stock</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+

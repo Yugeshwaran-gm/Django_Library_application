@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Sign In · Quietleaf Library{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <p class="page-eyebrow">Librarian Access</p>
+    <h1 class="page-title">Sign in to manage the catalogue</h1>
+    <p class="page-subtitle">Staff credentials are required to create or update book records.</p>
+  </div>
+
+  <div class="panel" style="max-width: 440px;">
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <ul class="field-errors">
+          {% for error in form.non_field_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <div class="field-group">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {% if form.username.errors %}
+          <ul class="field-errors">
+            {% for error in form.username.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <div class="field-group">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {% if form.password.errors %}
+          <ul class="field-errors">
+            {% for error in form.password.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <div>
+        <button type="submit" class="btn btn-primary">Sign in</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}
+

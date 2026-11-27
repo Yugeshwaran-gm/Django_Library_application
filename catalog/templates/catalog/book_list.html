@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Catalogue · Quietleaf Library{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <p class="page-eyebrow">Public Collection</p>
+    <h1 class="page-title">Library Catalogue</h1>
+    <p class="page-subtitle">Browse published titles, search by book or author, and filter by subject tag.</p>
+  </div>
+
+  <section class="toolbar" aria-label="Search and filter catalogue">
+    <form method="get" action="{% url 'catalog:book_list' %}" class="search-form">
+      <label for="search-input" class="sr-only" style="position:absolute;left:-9999px;">Search books or authors</label>
+      <input
+        id="search-input"
+        type="text"
+        name="q"
+        value="{{ search_query }}"
+        placeholder="Search by title or author..."
+        class="search-input"
+      >
+      {% if active_tag %}
+        <input type="hidden" name="tag" value="{{ active_tag }}">
+      {% endif %}
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if search_query or active_tag %}
+        <a href="{% url 'catalog:book_list' %}" class="btn btn-secondary">Clear</a>
+      {% endif %}
+    </form>
+
+    <div class="tag-bar">
+      <span class="tag-bar-label">Subject:</span>
+      <a href="{% url 'catalog:book_list' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}"
+         class="pill {% if not active_tag %}is-active{% endif %}">
+        All
+      </a>
+      {% for tag in tags %}
+        <a href="{% url 'catalog:book_list' %}?tag={{ tag.slug|urlencode }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}"
+           class="pill {% if active_tag == tag.slug %}is-active{% endif %}">
+          {{ tag.name }} ({{ tag.published_count }})
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if books %}
+    <div class="book-grid">
+      {% for book in books %}
+        <article class="book-card">
+          <div>
+            <h2 class="book-title">
+              <a href="{% url 'catalog:book_detail' slug=book.slug %}">{{ book.title }}</a>
+            </h2>
+            <p class="book-author">
+              by <a href="{% url 'catalog:author_detail' slug=book.author.slug %}">{{ book.author.name }}</a>
+            </p>
+            {% if book.description %}
+              <p class="book-excerpt">{{ book.description }}</p>
+            {% endif %}
+          </div>
+
+          <div>
+            {% if book.tags.all %}
+              <div class="tag-list" style="margin-bottom: 0.85rem;">
+                {% for tag in book.tags.all %}
+                  <a href="{% url 'catalog:book_list' %}?tag={{ tag.slug|urlencode }}" class="tag-chip">{{ tag.name }}</a>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <div class="book-meta-row">
+              <span class="price-tag">${{ book.price }}</span>
+              {% if book.stock > 0 %}
+                <span class="stock-badge">{{ book.stock }} in stock</span>
+              {% else %}
+                <span class="stock-badge is-out">Out of stock</span>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if is_paginated %}
+      <nav class="pagination" aria-label="Catalogue pagination">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}{% if active_tag %}&amp;tag={{ active_tag|urlencode }}{% endif %}"
+             class="btn btn-secondary">
+            Previous
+          </a>
+        {% endif %}
+
+        <span class="page-info">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}{% if active_tag %}&amp;tag={{ active_tag|urlencode }}{% endif %}"
+             class="btn btn-secondary">
+            Next
+          </a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <p style="margin: 0 0 0.75rem;">No published books match your current search or filter.</p>
+      <a href="{% url 'catalog:book_list' %}" class="btn btn-secondary">Reset filters</a>
+    </div>
+  {% endif %}
+{% endblock %}
+
