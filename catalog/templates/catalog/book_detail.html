@@ -83,7 +83,11 @@
             </div>
             <div class="book-meta-row">
               <span class="price-tag">&#8377;{{ related.price }}</span>
-              <span class="stock-badge">{{ related.stock }} in stock</span>
+              {% if related.stock > 0 %}
+                <span class="stock-badge">{{ related.stock }} in stock</span>
+              {% else %}
+                <span class="stock-badge is-out">Out of stock</span>
+              {% endif %}
             </div>
           </article>
         {% endfor %}
