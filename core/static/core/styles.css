@@ -568,6 +568,8 @@ textarea:focus-visible {
   border-bottom: none;
 }
 
+.data-table th.text-right,
+.data-table td.text-right,
 .text-right {
   text-align: right;
 }
