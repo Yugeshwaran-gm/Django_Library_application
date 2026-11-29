@@ -29,6 +29,16 @@
              class="nav-link {% if request.resolver_match.url_name == 'book_create' %}is-active{% endif %}">
             Add Book
           </a>
+        {% endif %}
+        {% if user.is_authenticated and user.is_superuser %}
+          <a href="{% url 'catalog:staff_manage' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'staff_manage' %}is-active{% endif %}">
+            Staff
+          </a>
+          <a href="{% url 'catalog:deletion_queue' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'deletion_queue' %}is-active{% endif %}">
+            Approvals
+          </a>
           <a href="{% url 'admin:index' %}" class="nav-link">Admin</a>
         {% endif %}
         {% if user.is_authenticated %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Request Deletion · {{ book.title }}{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{% url 'catalog:book_list' %}">Catalogue</a>
+    <span aria-hidden="true">/</span>
+    <a href="{% url 'catalog:book_detail' slug=book.slug %}">{{ book.title }}</a>
+    <span aria-hidden="true">/</span>
+    <span>Request Deletion</span>
+  </nav>
+
+  <div class="page-header">
+    <p class="page-eyebrow">Staff Request</p>
+    <h1 class="page-title">Request removal of "{{ book.title }}"</h1>
+    <p class="page-subtitle">Removing a book requires superadmin approval. Submit a brief reason below.</p>
+  </div>
+
+  <div class="panel">
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      <div class="field-group">
+        <label for="{{ form.reason.id_for_label }}">Reason for removal</label>
+        {{ form.reason }}
+        {% if form.reason.errors %}
+          <ul class="field-errors">
+            {% for error in form.reason.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <button type="submit" class="btn btn-primary">Submit for Admin Approval</button>
+        <a href="{% url 'catalog:book_detail' slug=book.slug %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

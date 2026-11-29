@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Deletion Approvals · Quietleaf Library{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <p class="page-eyebrow">Superadmin Workspace</p>
+    <h1 class="page-title">Book Deletion Approvals</h1>
+    <p class="page-subtitle">Review staff requests to remove books from the catalogue.</p>
+  </div>
+
+  <section class="panel">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Book</th>
+          <th>Requested By</th>
+          <th>Reason</th>
+          <th>Status</th>
+          <th class="text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in deletion_requests %}
+          <tr>
+            <td>
+              {% if item.book %}
+                <a href="{% url 'catalog:book_detail' slug=item.book.slug %}" style="text-decoration: underline;">{{ item.book_title }}</a>
+              {% else %}
+                {{ item.book_title }}
+              {% endif %}
+            </td>
+            <td>{{ item.requested_by.username }}</td>
+            <td>{{ item.reason|default:"—" }}</td>
+            <td>
+              <span class="pill">{{ item.get_status_display }}</span>
+            </td>
+            <td class="text-right">
+              {% if item.status == "pending" %}
+                <div style="display: inline-flex; gap: 0.45rem;">
+                  <form method="post" action="{% url 'catalog:deletion_approve' pk=item.pk %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;">Approve</button>
+                  </form>
+                  <form method="post" action="{% url 'catalog:deletion_reject' pk=item.pk %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary" style="padding: 0.35rem 0.7rem; font-size: 0.82rem;">Reject</button>
+                  </form>
+                </div>
+              {% else %}
+                <span style="color: var(--text-muted); font-size: 0.84rem;">
+                  Reviewed by {{ item.reviewed_by.username|default:"Admin" }}
+                </span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5">No deletion requests submitted yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

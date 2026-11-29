@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ object.title }} · Quietleaf Library{% endblock %}
+
+{% block content %}
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{% url 'catalog:book_list' %}">Catalogue</a>
+    <span aria-hidden="true">/</span>
+    <a href="{% url 'catalog:book_detail' slug=object.slug %}">{{ object.title }}</a>
+    <span aria-hidden="true">/</span>
+    <span>Delete</span>
+  </nav>
+
+  <div class="page-header">
+    <p class="page-eyebrow">Superadmin Action</p>
+    <h1 class="page-title">Delete "{{ object.title }}"?</h1>
+    <p class="page-subtitle">This permanently removes the book record from the catalogue.</p>
+  </div>
+
+  <div class="panel">
+    <form method="post" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">Confirm Delete</button>
+      <a href="{% url 'catalog:book_detail' slug=object.slug %}" class="btn btn-secondary">Cancel</a>
+    </form>
+  </div>
+{% endblock %}
