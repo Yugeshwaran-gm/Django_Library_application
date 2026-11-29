@@ -1,17 +1,36 @@
 from django.contrib import admin
 
-from .models import Author, Book, Tag
+from .models import Author, Book, BookDeletionRequest, Tag
+
+
+class SuperAdminOnlyAdminMixin:
+    """Restrict management of this resource to superadmins only."""
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
 
 
 @admin.register(Author)
-class AuthorAdmin(admin.ModelAdmin):
+class AuthorAdmin(SuperAdminOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("name", "slug")
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}
 
 
 @admin.register(Tag)
-class TagAdmin(admin.ModelAdmin):
+class TagAdmin(SuperAdminOnlyAdminMixin, admin.ModelAdmin):
     list_display = ("name", "slug")
     search_fields = ("name",)
     prepopulated_fields = {"slug": ("name",)}
@@ -25,3 +44,26 @@ class BookAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ("title",)}
     filter_horizontal = ("tags",)
     date_hierarchy = "published_at"
+
+    def has_module_permission(self, request):
+        return request.user.is_staff
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_staff
+
+    def has_add_permission(self, request):
+        return request.user.is_staff
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_staff
+
+    def has_delete_permission(self, request, obj=None):
+        # Staff must request deletion; only superadmins can delete directly.
+        return request.user.is_superuser
+
+
+@admin.register(BookDeletionRequest)
+class BookDeletionRequestAdmin(SuperAdminOnlyAdminMixin, admin.ModelAdmin):
+    list_display = ("book_title", "requested_by", "status", "reviewed_by", "created_at")
+    list_filter = ("status",)
+    search_fields = ("book_title", "requested_by__username")
