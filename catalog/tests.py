@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .forms import BookForm
-from .models import Author, Book, Tag
+from .models import Author, Book, BookDeletionRequest, Tag
 
 User = get_user_model()
 
@@ -258,3 +258,114 @@ class StaffBookFormAndViewTests(TestCase):
         created.refresh_from_db()
         self.assertEqual(created.title, "New Library Handbook Revised")
         self.assertEqual(created.stock, 6)
+
+
+class RBACAndDeletionApprovalTests(TestCase):
+    """Tests for superadmin vs staff RBAC and book deletion approval workflow."""
+
+    def setUp(self):
+        self.superadmin = User.objects.create_superuser(
+            username="superadmin@gmail.com",
+            email="superadmin@gmail.com",
+            password="Admin@123",
+        )
+        self.staff_user = User.objects.create_user(
+            username="staff1",
+            email="staff1@example.com",
+            password="safe-staff-password-123",
+            is_staff=True,
+            is_superuser=False,
+        )
+        self.book = Book.objects.get(slug="deep-work")
+
+    def test_only_superadmin_can_create_staff_accounts(self):
+        staff_url = reverse("catalog:staff_manage")
+
+        # Anonymous redirected to login
+        self.assertEqual(self.client.get(staff_url).status_code, 302)
+
+        # Non-superuser staff receives 403
+        self.client.force_login(self.staff_user)
+        self.assertEqual(self.client.get(staff_url).status_code, 403)
+
+        # Superadmin can view and create a staff user with credentials
+        self.client.force_login(self.superadmin)
+        self.assertEqual(self.client.get(staff_url).status_code, 200)
+        response = self.client.post(
+            staff_url,
+            data={
+                "username": "librarian2",
+                "email": "librarian2@example.com",
+                "password": "StrongPassword@123",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        created_staff = User.objects.get(username="librarian2")
+        self.assertTrue(created_staff.is_staff)
+        self.assertFalse(created_staff.is_superuser)
+
+    def test_staff_deletion_requires_superadmin_approval(self):
+        request_url = reverse(
+            "catalog:book_request_delete", kwargs={"slug": self.book.slug}
+        )
+        direct_delete_url = reverse(
+            "catalog:book_delete", kwargs={"slug": self.book.slug}
+        )
+        queue_url = reverse("catalog:deletion_queue")
+
+        # Staff cannot delete directly or view approval queue
+        self.client.force_login(self.staff_user)
+        self.assertEqual(self.client.get(direct_delete_url).status_code, 403)
+        self.assertEqual(self.client.get(queue_url).status_code, 403)
+
+        # Staff submits deletion request
+        req_response = self.client.post(
+            request_url,
+            data={"reason": "Outdated edition"},
+        )
+        self.assertEqual(req_response.status_code, 302)
+        deletion_req = BookDeletionRequest.objects.get(book=self.book)
+        self.assertEqual(deletion_req.status, BookDeletionRequest.Status.PENDING)
+        self.assertTrue(Book.objects.filter(pk=self.book.pk).exists())
+
+        # Superadmin approves deletion request -> book removed
+        self.client.force_login(self.superadmin)
+        approve_url = reverse(
+            "catalog:deletion_approve", kwargs={"pk": deletion_req.pk}
+        )
+        approve_response = self.client.post(approve_url)
+        self.assertEqual(approve_response.status_code, 302)
+        deletion_req.refresh_from_db()
+        self.assertEqual(deletion_req.status, BookDeletionRequest.Status.APPROVED)
+        self.assertFalse(Book.objects.filter(pk=self.book.pk).exists())
+
+    def test_superadmin_can_reject_deletion_request(self):
+        deletion_req = BookDeletionRequest.objects.create(
+            book=self.book,
+            book_title=self.book.title,
+            book_slug=self.book.slug,
+            requested_by=self.staff_user,
+            reason="Duplicate entry",
+        )
+        self.client.force_login(self.superadmin)
+        reject_url = reverse(
+            "catalog:deletion_reject", kwargs={"pk": deletion_req.pk}
+        )
+        response = self.client.post(reject_url)
+        self.assertEqual(response.status_code, 302)
+        deletion_req.refresh_from_db()
+        self.assertEqual(deletion_req.status, BookDeletionRequest.Status.REJECTED)
+        self.assertTrue(Book.objects.filter(pk=self.book.pk).exists())
+
+    def test_admin_permissions_restrict_staff_to_books_only(self):
+        self.client.force_login(self.staff_user)
+        # Staff cannot access Authors, Tags, or Users in Django Admin
+        self.assertEqual(self.client.get("/admin/catalog/author/").status_code, 403)
+        self.assertEqual(self.client.get("/admin/catalog/tag/").status_code, 403)
+        self.assertEqual(self.client.get("/admin/auth/user/").status_code, 403)
+        # Staff can access Books list in Django Admin, but cannot delete
+        self.assertEqual(self.client.get("/admin/catalog/book/").status_code, 200)
+        self.assertEqual(
+            self.client.get(f"/admin/catalog/book/{self.book.pk}/delete/").status_code,
+            403,
+        )
