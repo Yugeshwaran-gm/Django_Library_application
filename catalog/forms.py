@@ -1,9 +1,12 @@
 from decimal import Decimal
 
 from django import forms
+from django.contrib.auth import get_user_model
 from django.utils.text import slugify
 
-from .models import Book
+from .models import Book, BookDeletionRequest
+
+User = get_user_model()
 
 
 class BookForm(forms.ModelForm):
@@ -62,4 +65,50 @@ class BookForm(forms.ModelForm):
             self.add_error("price", "Published books must have a price above zero.")
 
         return cleaned_data
+
+
+class BookDeletionRequestForm(forms.ModelForm):
+    """Form for staff to submit a book removal request for superadmin approval."""
+
+    class Meta:
+        model = BookDeletionRequest
+        fields = ["reason"]
+        widgets = {
+            "reason": forms.Textarea(
+                attrs={
+                    "rows": 3,
+                    "placeholder": "Explain why this book should be removed from the catalogue...",
+                }
+            )
+        }
+
+
+class StaffAccountForm(forms.Form):
+    """Superadmin-only form to create a staff account with login credentials."""
+
+    username = forms.CharField(
+        max_length=150,
+        help_text="Login username or email for the staff member.",
+    )
+    email = forms.EmailField(required=True)
+    password = forms.CharField(
+        widget=forms.PasswordInput(),
+        min_length=8,
+        help_text="Minimum 8 characters. Share these credentials securely with the staff member.",
+    )
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if User.objects.filter(username=username).exists():
+            raise forms.ValidationError("An account with this username already exists.")
+        return username
+
+    def save(self):
+        return User.objects.create_user(
+            username=self.cleaned_data["username"],
+            email=self.cleaned_data["email"].strip(),
+            password=self.cleaned_data["password"],
+            is_staff=True,
+            is_superuser=False,
+        )
 
