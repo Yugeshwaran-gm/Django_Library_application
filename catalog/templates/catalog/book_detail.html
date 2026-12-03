@@ -35,7 +35,7 @@
 
       <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
         <a href="{% url 'catalog:book_list' %}" class="btn btn-secondary">Back to Catalogue</a>
-        {% if user.is_authenticated and user.is_staff %}
+        {% if can_manage_book %}
           <a href="{% url 'catalog:book_edit' slug=book.slug %}" class="btn btn-primary">Edit Book</a>
           {% if user.is_superuser %}
             <a href="{% url 'catalog:book_delete' slug=book.slug %}" class="btn btn-secondary">Delete Book</a>

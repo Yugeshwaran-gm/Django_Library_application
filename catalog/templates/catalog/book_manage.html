@@ -20,6 +20,7 @@
         <tr>
           <th>Title</th>
           <th>Author</th>
+          {% if user.is_superuser %}<th>Created By</th>{% endif %}
           <th>Status</th>
           <th class="text-right">Price</th>
           <th class="text-right">Stock</th>
@@ -37,6 +38,9 @@
               {% endif %}
             </td>
             <td>{{ book.author.name }}</td>
+            {% if user.is_superuser %}
+              <td>{{ book.created_by.username|default:"Seeded" }}</td>
+            {% endif %}
             <td>
               <span class="pill">{{ book.get_status_display }}</span>
             </td>
@@ -64,3 +68,4 @@
     </table>
   </section>
 {% endblock %}
+
