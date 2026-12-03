@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Books · Quietleaf Library{% endblock %}
+
+{% block content %}
+  <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap;">
+    <div>
+      <p class="page-eyebrow">{% if user.is_superuser %}Superadmin Workspace{% else %}Staff Workspace{% endif %}</p>
+      <h1 class="page-title">Manage Books</h1>
+      <p class="page-subtitle">View all published and draft books, update book details, or remove entries.</p>
+    </div>
+    <a href="{% url 'catalog:book_create' %}" class="btn btn-primary" style="padding: 0.45rem 0.9rem; font-size: 0.85rem;">
+      + Add New Book
+    </a>
+  </div>
+
+  <section class="panel">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Author</th>
+          <th>Status</th>
+          <th class="text-right">Price</th>
+          <th class="text-right">Stock</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for book in books %}
+          <tr>
+            <td>
+              {% if book.status == "published" %}
+                <a href="{% url 'catalog:book_detail' slug=book.slug %}" style="text-decoration: underline; font-weight: 500;">{{ book.title }}</a>
+              {% else %}
+                <span style="font-weight: 500;">{{ book.title }}</span>
+              {% endif %}
+            </td>
+            <td>{{ book.author.name }}</td>
+            <td>
+              <span class="pill">{{ book.get_status_display }}</span>
+            </td>
+            <td class="text-right">&#8377;{{ book.price }}</td>
+            <td class="text-right">{{ book.stock }}</td>
+            <td class="text-right">
+              <div style="display: inline-flex; gap: 0.45rem; align-items: center;">
+                <a href="{% url 'catalog:book_edit' slug=book.slug %}" class="btn btn-secondary" style="padding: 0.32rem 0.68rem; font-size: 0.82rem;">Edit</a>
+                {% if user.is_superuser %}
+                  <a href="{% url 'catalog:book_delete' slug=book.slug %}" class="btn btn-primary" style="padding: 0.32rem 0.68rem; font-size: 0.82rem;">Delete</a>
+                {% elif book.has_pending_deletion %}
+                  <span class="pill">Pending</span>
+                {% else %}
+                  <a href="{% url 'catalog:book_request_delete' slug=book.slug %}" class="btn btn-secondary" style="padding: 0.32rem 0.68rem; font-size: 0.82rem;">Request Delete</a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6">No books in the catalogue yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

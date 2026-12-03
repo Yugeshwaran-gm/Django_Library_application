@@ -25,9 +25,9 @@
           Statistics
         </a>
         {% if user.is_authenticated and user.is_staff %}
-          <a href="{% url 'catalog:book_create' %}"
-             class="nav-link {% if request.resolver_match.url_name == 'book_create' %}is-active{% endif %}">
-            Add Book
+          <a href="{% url 'catalog:book_manage' %}"
+             class="nav-link {% if request.resolver_match.url_name == 'book_manage' or request.resolver_match.url_name == 'book_create' or request.resolver_match.url_name == 'book_edit' %}is-active{% endif %}">
+            Books
           </a>
         {% endif %}
         {% if user.is_authenticated and user.is_superuser %}
