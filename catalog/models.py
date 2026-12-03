@@ -80,6 +80,13 @@ class Book(models.Model):
     published_at = models.DateField(null=True, blank=True)
     stock = models.PositiveIntegerField(default=0)
     description = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="created_books",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
