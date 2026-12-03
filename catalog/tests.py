@@ -277,6 +277,15 @@ class RBACAndDeletionApprovalTests(TestCase):
             is_superuser=False,
         )
         self.book = Book.objects.get(slug="deep-work")
+        self.staff_book = Book.objects.create(
+            title="Staff Authored Book",
+            slug="staff-authored-book",
+            author=self.book.author,
+            price=Decimal("399.00"),
+            status=Book.Status.PUBLISHED,
+            stock=5,
+            created_by=self.staff_user,
+        )
 
     def test_only_superadmin_can_create_staff_accounts(self):
         staff_url = reverse("catalog:staff_manage")
@@ -318,27 +327,31 @@ class RBACAndDeletionApprovalTests(TestCase):
 
     def test_staff_deletion_requires_superadmin_approval(self):
         request_url = reverse(
+            "catalog:book_request_delete", kwargs={"slug": self.staff_book.slug}
+        )
+        other_request_url = reverse(
             "catalog:book_request_delete", kwargs={"slug": self.book.slug}
         )
         direct_delete_url = reverse(
-            "catalog:book_delete", kwargs={"slug": self.book.slug}
+            "catalog:book_delete", kwargs={"slug": self.staff_book.slug}
         )
         queue_url = reverse("catalog:deletion_queue")
 
-        # Staff cannot delete directly or view approval queue
+        # Staff cannot delete directly, cannot view queue, and cannot request deletion for others' books
         self.client.force_login(self.staff_user)
         self.assertEqual(self.client.get(direct_delete_url).status_code, 403)
         self.assertEqual(self.client.get(queue_url).status_code, 403)
+        self.assertEqual(self.client.post(other_request_url, data={"reason": "Nope"}).status_code, 403)
 
-        # Staff submits deletion request
+        # Staff submits deletion request for own book
         req_response = self.client.post(
             request_url,
             data={"reason": "Outdated edition"},
         )
         self.assertEqual(req_response.status_code, 302)
-        deletion_req = BookDeletionRequest.objects.get(book=self.book)
+        deletion_req = BookDeletionRequest.objects.get(book=self.staff_book)
         self.assertEqual(deletion_req.status, BookDeletionRequest.Status.PENDING)
-        self.assertTrue(Book.objects.filter(pk=self.book.pk).exists())
+        self.assertTrue(Book.objects.filter(pk=self.staff_book.pk).exists())
 
         # Superadmin approves deletion request -> book removed
         self.client.force_login(self.superadmin)
@@ -349,7 +362,7 @@ class RBACAndDeletionApprovalTests(TestCase):
         self.assertEqual(approve_response.status_code, 302)
         deletion_req.refresh_from_db()
         self.assertEqual(deletion_req.status, BookDeletionRequest.Status.APPROVED)
-        self.assertFalse(Book.objects.filter(pk=self.book.pk).exists())
+        self.assertFalse(Book.objects.filter(pk=self.staff_book.pk).exists())
 
     def test_superadmin_can_reject_deletion_request(self):
         deletion_req = BookDeletionRequest.objects.create(
@@ -388,16 +401,25 @@ class RBACAndDeletionApprovalTests(TestCase):
         # Anonymous redirected
         self.assertEqual(self.client.get(manage_url).status_code, 302)
 
-        # Staff sees both published and draft books plus Request Delete
+        # Staff sees only books they created, not other/seeded books
         self.client.force_login(self.staff_user)
         staff_res = self.client.get(manage_url)
         self.assertEqual(staff_res.status_code, 200)
         self.assertContains(staff_res, "Add New Book")
-        self.assertContains(staff_res, "Forthcoming Archipelago Notes")
+        self.assertContains(staff_res, "Staff Authored Book")
+        self.assertNotContains(staff_res, "Forthcoming Archipelago Notes")
+        self.assertNotContains(staff_res, "Deep Work")
         self.assertContains(staff_res, "Request Delete")
+        self.assertEqual(
+            self.client.get(reverse("catalog:book_edit", kwargs={"slug": self.book.slug})).status_code,
+            404,
+        )
 
-        # Superadmin sees Edit and direct Delete for any book
+        # Superadmin sees all books (own, staff-created, and seeded drafts) plus Edit & Delete
         self.client.force_login(self.superadmin)
         admin_res = self.client.get(manage_url)
         self.assertEqual(admin_res.status_code, 200)
-        self.assertContains(admin_res, reverse("catalog:book_delete", kwargs={"slug": self.book.slug}))
+        self.assertContains(admin_res, "Staff Authored Book")
+        self.assertContains(admin_res, "Forthcoming Archipelago Notes")
+        self.assertContains(admin_res, "Deep Work")
+        self.assertContains(admin_res, reverse("catalog:book_delete", kwargs={"slug": self.staff_book.slug}))
