@@ -38,12 +38,23 @@ class TagAdmin(SuperAdminOnlyAdminMixin, admin.ModelAdmin):
 
 @admin.register(Book)
 class BookAdmin(admin.ModelAdmin):
-    list_display = ("title", "author", "status", "price", "stock", "published_at")
+    list_display = ("title", "author", "status", "price", "stock", "created_by", "published_at")
     list_filter = ("status", "tags", "author")
     search_fields = ("title", "author__name")
     prepopulated_fields = {"slug": ("title",)}
     filter_horizontal = ("tags",)
     date_hierarchy = "published_at"
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        if request.user.is_superuser:
+            return qs
+        return qs.filter(created_by=request.user)
+
+    def save_model(self, request, obj, form, change):
+        if not obj.created_by_id:
+            obj.created_by = request.user
+        super().save_model(request, obj, form, change)
 
     def has_module_permission(self, request):
         return request.user.is_staff

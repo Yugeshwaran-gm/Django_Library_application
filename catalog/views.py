@@ -113,6 +113,16 @@ class BookDetailView(DetailView):
                 status=BookDeletionRequest.Status.PENDING
             ).exists()
         )
+        context["can_manage_book"] = (
+            self.request.user.is_authenticated
+            and (
+                self.request.user.is_superuser
+                or (
+                    self.request.user.is_staff
+                    and self.object.created_by_id == self.request.user.id
+                )
+            )
+        )
         return context
 
 
@@ -189,12 +199,15 @@ class BookManageListView(StaffRequiredMixin, ListView):
             book=OuterRef("pk"),
             status=BookDeletionRequest.Status.PENDING,
         )
-        return (
-            Book.objects.select_related("author")
+        qs = (
+            Book.objects.select_related("author", "created_by")
             .prefetch_related("tags")
             .annotate(has_pending_deletion=Exists(pending_qs))
             .order_by("-updated_at", "title")
         )
+        if not self.request.user.is_superuser:
+            qs = qs.filter(created_by=self.request.user)
+        return qs
 
 
 class BookCreateView(StaffRequiredMixin, CreateView):
@@ -205,6 +218,7 @@ class BookCreateView(StaffRequiredMixin, CreateView):
     template_name = "catalog/book_form.html"
 
     def form_valid(self, form):
+        form.instance.created_by = self.request.user
         response = super().form_valid(form)
         messages.success(self.request, f'"{self.object.title}" has been added to the catalogue.')
         return response
@@ -212,15 +226,21 @@ class BookCreateView(StaffRequiredMixin, CreateView):
     def get_success_url(self) -> str:
         if self.object.status == Book.Status.PUBLISHED:
             return self.object.get_absolute_url()
-        return reverse("catalog:book_list")
+        return reverse("catalog:book_manage")
 
 
 class BookUpdateView(StaffRequiredMixin, UpdateView):
-    """Staff and superadmin view to edit an existing book."""
+    """Staff (own books) and superadmin (all books) view to edit an existing book."""
 
     model = Book
     form_class = BookForm
     template_name = "catalog/book_form.html"
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.request.user.is_superuser:
+            return qs
+        return qs.filter(created_by=self.request.user)
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -230,23 +250,29 @@ class BookUpdateView(StaffRequiredMixin, UpdateView):
     def get_success_url(self) -> str:
         if self.object.status == Book.Status.PUBLISHED:
             return self.object.get_absolute_url()
-        return reverse("catalog:book_list")
+        return reverse("catalog:book_manage")
 
 
 class BookDeleteRequestView(StaffRequiredMixin, View):
-    """Allows staff to submit a book removal request for superadmin approval."""
+    """Allows staff to submit a removal request for a book they created."""
 
     template_name = "catalog/book_request_delete.html"
 
-    def get(self, request, slug):
+    def _get_staff_book(self, request, slug):
         book = get_object_or_404(Book, slug=slug)
+        if not request.user.is_superuser and book.created_by_id != request.user.id:
+            raise PermissionDenied("You can only request deletion for books you created.")
+        return book
+
+    def get(self, request, slug):
+        book = self._get_staff_book(request, slug)
         if request.user.is_superuser:
             return redirect("catalog:book_delete", slug=book.slug)
         form = BookDeletionRequestForm()
         return render(request, self.template_name, {"book": book, "form": form})
 
     def post(self, request, slug):
-        book = get_object_or_404(Book, slug=slug)
+        book = self._get_staff_book(request, slug)
         if request.user.is_superuser:
             return redirect("catalog:book_delete", slug=book.slug)
 
