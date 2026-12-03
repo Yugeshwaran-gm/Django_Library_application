@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
-from django.db.models import Avg, Count, Q, Sum
+from django.db.models import Avg, Count, Exists, OuterRef, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -175,6 +175,26 @@ class StatisticsView(TemplateView):
             }
         )
         return context
+
+
+class BookManageListView(StaffRequiredMixin, ListView):
+    """Staff and superadmin workspace listing all books (published and draft) for management."""
+
+    model = Book
+    template_name = "catalog/book_manage.html"
+    context_object_name = "books"
+
+    def get_queryset(self):
+        pending_qs = BookDeletionRequest.objects.filter(
+            book=OuterRef("pk"),
+            status=BookDeletionRequest.Status.PENDING,
+        )
+        return (
+            Book.objects.select_related("author")
+            .prefetch_related("tags")
+            .annotate(has_pending_deletion=Exists(pending_qs))
+            .order_by("-updated_at", "title")
+        )
 
 
 class BookCreateView(StaffRequiredMixin, CreateView):
