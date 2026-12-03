@@ -381,3 +381,23 @@ class RBACAndDeletionApprovalTests(TestCase):
             self.client.get(f"/admin/catalog/book/{self.book.pk}/delete/").status_code,
             403,
         )
+
+    def test_books_management_page_for_staff_and_superadmin(self):
+        manage_url = reverse("catalog:book_manage")
+
+        # Anonymous redirected
+        self.assertEqual(self.client.get(manage_url).status_code, 302)
+
+        # Staff sees both published and draft books plus Request Delete
+        self.client.force_login(self.staff_user)
+        staff_res = self.client.get(manage_url)
+        self.assertEqual(staff_res.status_code, 200)
+        self.assertContains(staff_res, "Add New Book")
+        self.assertContains(staff_res, "Forthcoming Archipelago Notes")
+        self.assertContains(staff_res, "Request Delete")
+
+        # Superadmin sees Edit and direct Delete for any book
+        self.client.force_login(self.superadmin)
+        admin_res = self.client.get(manage_url)
+        self.assertEqual(admin_res.status_code, 200)
+        self.assertContains(admin_res, reverse("catalog:book_delete", kwargs={"slug": self.book.slug}))
