@@ -304,6 +304,18 @@ class RBACAndDeletionApprovalTests(TestCase):
         self.assertTrue(created_staff.is_staff)
         self.assertFalse(created_staff.is_superuser)
 
+        # Staff can log in using either email or username
+        staff_client = self.client_class()
+        email_login = staff_client.post(
+            reverse("login"),
+            data={
+                "username": "librarian2@example.com",
+                "password": "StrongPassword@123",
+            },
+        )
+        self.assertEqual(email_login.status_code, 302)
+        self.assertEqual(staff_client.get(reverse("catalog:book_create")).status_code, 200)
+
     def test_staff_deletion_requires_superadmin_approval(self):
         request_url = reverse(
             "catalog:book_request_delete", kwargs={"slug": self.book.slug}
